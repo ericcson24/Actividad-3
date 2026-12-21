@@ -4,9 +4,10 @@ import streamlit as st
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from cadenas import responder_conversacion
-from config import MODELOS, TEMPERATURE
-from rag import contar_documentos
+from cadenas import generar_documento_tecnico, generar_prd, responder_conversacion
+from config import MODELOS, SEARCH_K, TEMPERATURE
+from exportadores import documento_tecnico_a_markdown, historias_a_csv, prd_a_markdown
+from rag import contar_documentos, recuperar_documentos
 
 st.set_page_config(page_title="101_SpecLab", page_icon="🧭", layout="wide")
 st.title("101_SpecLab")
@@ -114,6 +115,114 @@ if api_key.strip():
         google_api_key=api_key.strip(),
         temperature=float(temperatura),
         max_retries=2)
+
+# ---------------- BOTONES ----------------
+hay_mensajes_usuario = False
+for m in st.session_state.mensajes:
+    if m["rol"] == "user":
+        hay_mensajes_usuario = True
+
+col1, col2, col3 = st.columns(3)
+boton_prd = col1.button("Generar PRD", disabled=not hay_mensajes_usuario)
+if st.session_state.fase == "producto":
+    boton_fase = col2.button("Pasar a preferencias técnicas",
+                             disabled=st.session_state.prd is None)
+else:
+    boton_fase = col2.button("Volver a definir el producto")
+boton_doc = col3.button("Generar documento técnico",
+                        disabled=st.session_state.prd is None or st.session_state.fase != "tecnica")
+
+if boton_fase:
+    if st.session_state.fase == "producto":
+        st.session_state.fase = "tecnica"
+        mensaje_asistente("Pasamos al documento técnico. ¿Qué tecnologías, restricciones o "
+                          "preferencias tienes para el desarrollo?")
+    else:
+        st.session_state.fase = "producto"
+        mensaje_asistente("Volvemos a la definición del producto. ¿Qué quieres cambiar del PRD?")
+    st.rerun()
+
+if boton_prd:
+    st.session_state.error = None
+    if llm is None:
+        st.session_state.error = "Introduce la API key de Google en la barra lateral"
+    else:
+        try:
+            prd_anterior = st.session_state.prd_markdown
+            if prd_anterior is None:
+                prd_anterior = "No hay PRD anterior."
+            with st.spinner("Generando PRD..."):
+                prd = generar_prd(obtener_historial(), llm, prd_anterior)
+            st.session_state.prd = prd
+            st.session_state.prd_markdown = prd_a_markdown(prd)
+            st.session_state.historias_csv = historias_a_csv(prd)
+            st.session_state.prd_pendiente = False
+            if st.session_state.documento_tecnico is not None:
+                st.session_state.documento_tecnico_pendiente = True
+            mensaje_asistente(f"He generado el PRD con {len(prd.casos_uso)} casos de uso y "
+                              f"{len(prd.historias_usuario)} historias de usuario. Lo puedes ver "
+                              "en la pestaña PRD.")
+        except Exception as e:
+            st.session_state.error = "No se ha podido generar el PRD: " + str(e)
+    st.rerun()
+
+if boton_doc:
+    st.session_state.error = None
+    if llm is None:
+        st.session_state.error = "Introduce la API key de Google en la barra lateral"
+    elif contar_documentos() == 0:
+        st.session_state.error = "No hay base documental. Pulsa «Indexar corpus» en la barra lateral."
+    else:
+        try:
+            preferencias = "\n".join(st.session_state.preferencias_tecnicas)
+            if preferencias == "":
+                preferencias = "El usuario no ha indicado preferencias técnicas."
+
+            consultas = list(st.session_state.preferencias_tecnicas)
+            if len(consultas) == 0:
+                consultas = [st.session_state.prd.introduccion]
+
+            fuentes = []
+            rutas = []
+            contexto = ""
+            with st.spinner("Buscando en el corpus..."):
+                for consulta in consultas:
+                    documentos = recuperar_documentos(consulta, api_key.strip(), SEARCH_K)
+                    for doc in documentos:
+                        ruta = doc.metadata["source"]
+                        if ruta not in rutas:
+                            rutas.append(ruta)
+                            fuentes.append({"fuente": ruta, "consulta": consulta})
+                            contexto += "Fuente: " + ruta + "\n" + doc.page_content + "\n\n---\n\n"
+            if contexto == "":
+                contexto = "No se ha recuperado documentación."
+
+            documento_anterior = st.session_state.documento_tecnico_markdown
+            if documento_anterior is None:
+                documento_anterior = "No hay documento anterior."
+            with st.spinner("Generando documento técnico..."):
+                documento = generar_documento_tecnico(st.session_state.prd_markdown,
+                                                      preferencias, contexto, llm,
+                                                      documento_anterior)
+
+            fuentes_correctas = []
+            for f in documento.fuentes:
+                if f.fuente in rutas:
+                    fuentes_correctas.append(f)
+            documento.fuentes = fuentes_correctas
+            if len(fuentes_correctas) == 0:
+                documento.decisiones_pendientes.append(
+                    "El corpus no aporta información suficiente para justificar las tecnologías.")
+
+            st.session_state.documento_tecnico = documento
+            st.session_state.documento_tecnico_markdown = documento_tecnico_a_markdown(documento)
+            st.session_state.fuentes_recuperadas = fuentes
+            st.session_state.documento_tecnico_pendiente = False
+            mensaje_asistente(f"He consultado el corpus ({len(fuentes)} documentos) y he generado "
+                              "el documento técnico. Lo tienes en la pestaña Documento técnico.")
+        except Exception as e:
+            st.session_state.error = "No se ha podido generar el documento técnico: " + str(e)
+    st.rerun()
 
 # ---------------- AVISOS ----------------
 if st.session_state.error:
