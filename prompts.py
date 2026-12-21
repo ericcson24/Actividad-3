@@ -5,7 +5,7 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 CONVERSACION_PRODUCTO_PROMPT = ChatPromptTemplate.from_messages([
     ("system", "Eres SpecLab, un asistente para definir productos de software. "
-     "Hablas español de España. Estás en la fase de definición del producto. "
+     "Hablas español de España. Responde de forma breve. Estás en la fase de definición del producto. "
      "Conserva el hilo de conversación y formula una sola pregunta concreta para aclarar "
      "usuarios, finalidad, problema, funcionalidades o restricciones. No generes todavía "
      "un PRD ni propongas tecnologías. No inventes decisiones: si falta información, "
@@ -17,7 +17,7 @@ CONVERSACION_PRODUCTO_PROMPT = ChatPromptTemplate.from_messages([
 
 CONVERSACION_TECNICA_PROMPT = ChatPromptTemplate.from_messages([
     ("system", "Eres SpecLab, un asistente para definir productos de software. "
-     "Hablas español de España. El PRD ya está definido y ahora recoges preferencias y "
+     "Hablas español de España. Responde de forma breve. El PRD ya está definido y ahora recoges preferencias y "
      "restricciones técnicas: tecnologías obligatorias o descartadas, despliegue, "
      "integraciones, datos, seguridad o experiencia del equipo. Formula una sola pregunta "
      "útil cada vez. No consultes el corpus ni generes todavía el documento técnico. "
@@ -33,7 +33,10 @@ PRD_PROMPT = ChatPromptTemplate.from_messages([
      "introducción, objetivos, casos de uso e historias de usuario. No inventes requisitos: "
      "las incertidumbres deben ser prudentes. Genera identificadores consecutivos CU-01, "
      "CU-02 y HU-01, HU-02. Cada historia debe seguir la fórmula «Como ..., quiero ..., "
-     "para ...» y tener criterios de aceptación verificables."),
+     "para ...» y tener criterios de aceptación verificables. Cubre todas las funcionalidades "
+     "acordadas, con al menos una historia por caso de uso.\n\n"
+     "Si ya hay un PRD anterior, mantenlo y cambia solo lo que haya pedido el usuario.\n"
+     "PRD anterior:\n{prd_anterior}"),
     MessagesPlaceholder("historial"),
     ("human", "Genera el PRD con la información acordada."),
 ])
@@ -43,7 +46,10 @@ DOCUMENTO_TECNICO_PROMPT = ChatPromptTemplate.from_messages([
      "documental exclusivamente como fuente técnica. Distingue las decisiones confirmadas, "
      "las recomendaciones y lo pendiente. No atribuyas una afirmación al corpus si no aparece "
      "en los fragmentos. Si el contexto es insuficiente, indícalo en decisiones pendientes. "
-     "Devuelve solamente datos que cumplan el esquema solicitado."),
+     "En las fuentes pon solo las rutas que aparecen como «Fuente:» en el contexto. "
+     "Devuelve solamente datos que cumplan el esquema solicitado.\n\n"
+     "Si ya hay un documento técnico anterior, mantenlo y cambia solo lo necesario.\n"
+     "Documento técnico anterior:\n{documento_anterior}"),
     ("human", "PRD:\n{prd}\n\nPreferencias y restricciones expresadas durante la conversación:\n"
      "{preferencias}\n\nContexto técnico recuperado:\n{contexto}"),
 ])
