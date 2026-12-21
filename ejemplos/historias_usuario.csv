@@ -1,19 +1,42 @@
 Summary,Issue Type,Description,Labels
-HU-01. Reserva y pago de pista,Story,"Como jugador, quiero reservar una pista en franjas de 90 minutos y pagarla online, para asegurar mi partido sin gestionar efectivo.
+HU-01. Pago con tarjeta,Story,"Como jugador, quiero pagar mi reserva directamente con tarjeta, para confirmar mi pista de forma inmediata sin usar monederos virtuales.
 
 Caso de uso: CU-01
 
 Criterios de aceptación:
-- El sistema muestra las pistas disponibles en franjas exactas de 90 minutos.
-- Se aplica automaticamente el precio correspondiente si es hora punta.
-- El proceso se completa tras un pago online exitoso.
+- El sistema debe integrarse con una pasarela de pago con tarjeta.
+- La reserva solo se confirma si el pago es exitoso.
+- Se debe enviar un email de confirmación y recordatorio tras el pago.
 ",speclab
-"HU-02. Cancelacion, recordatorio y mantenimiento",Story,"Como administrador, quiero que los jugadores puedan cancelar hasta 24 horas antes, enviar recordatorios por email y bloquear pistas por mantenimiento, para optimizar la ocupacion y disponibilidad de las instalaciones.
+HU-02. Configuración de hora punta,Story,"Como administrador, quiero definir precios más altos en horas punta, para maximizar la rentabilidad del club en los momentos de mayor demanda.
 
 Caso de uso: CU-02
 
 Criterios de aceptación:
-- El sistema permite cancelar la reserva unicamente hasta 24 horas antes de la hora de inicio.
-- Se envia un email automatico de recordatorio al usuario antes de la reserva.
-- El administrador puede bloquear una pista específica por motivos de mantenimiento evitando nuevas reservas en esa franja.
+- El administrador puede seleccionar franjas horarias específicas y asignarles un precio superior.
+- El sistema debe mostrar el precio actualizado al jugador antes de proceder al pago.
+",speclab
+HU-03. Límite temporal de cancelación,Story,"Como jugador, quiero cancelar mi reserva hasta 24 horas antes del inicio, para recuperar mi dinero o liberar la pista si surge un imprevisto.
+
+Caso de uso: CU-03
+
+Criterios de aceptación:
+- El sistema debe permitir la cancelación si faltan más de 24 horas para el evento.
+- El sistema debe impedir la cancelación automática si faltan menos de 24 horas.
+",speclab
+HU-04. Visualización de actividad,Story,"Como jugador, quiero ver mi historial de reservas, para llevar un control de mis gastos y partidas jugadas.
+
+Caso de uso: CU-04
+
+Criterios de aceptación:
+- Debe mostrarse una lista con fecha, hora, pista y estado del pago.
+- El historial debe ser accesible desde el perfil del usuario.
+",speclab
+HU-05. Bloqueo por mantenimiento,Story,"Como administrador, quiero bloquear una pista por mantenimiento, para evitar que los jugadores reserven una instalación que no está en condiciones de uso.
+
+Caso de uso: CU-05
+
+Criterios de aceptación:
+- El administrador debe poder seleccionar una pista y un rango horario para marcarlo como no disponible.
+- Las pistas bloqueadas no deben aparecer como seleccionables para los jugadores en el calendario de reservas.
 ",speclab

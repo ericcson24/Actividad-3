@@ -11,7 +11,7 @@ Asistente hecho con Streamlit, LangChain, Pydantic y ChromaDB que ayuda a defini
 
 Parte de la plantilla del profesor (`RicardoMoya/101_SpecLab_template`), completando los archivos que venían vacíos.
 
-App desplegada: _(enlace de Streamlit)_
+App desplegada: https://actividad3-speclab.streamlit.app
 
 ## Cómo ejecutarlo
 
@@ -75,3 +75,15 @@ El CSV tiene una fila por historia. Se importa en Jira desde *System → Externa
 | `Labels` | Labels | `speclab` |
 
 El identificador de la historia va en el Summary y el del caso de uso en la Description, así que la relación entre los dos se mantiene en Jira.
+
+## Comprobaciones realizadas
+
+Siguiendo las comprobaciones que pide la plantilla:
+
+- **Recorrido completo** en la app desplegada: idea inicial, preguntas de aclaración, PRD, corrección del PRD (se añade el bloqueo de pistas por mantenimiento y el PRD pasa de 4 a 5 casos de uso sin perder lo anterior), preferencias técnicas, documento técnico y descarga de los tres archivos. El resultado está en `ejemplos/`.
+- **Las fuentes proceden del corpus**: la pestaña «Fuentes RAG» muestra cada ficha recuperada y la consulta que la trajo, y en el documento técnico solo aparecen rutas recuperadas (por ejemplo `02_backend/flask.md`).
+- **La recuperación no se ejecuta en cada turno**: el chat y el PRD no consultan ChromaDB; solo se consulta al pulsar «Generar documento técnico».
+- **Sin base documental**: la barra lateral lo indica y ofrece el botón «Indexar corpus»; si se intenta generar el documento técnico, se muestra el aviso.
+- **Clave no disponible o no válida**: se pide la clave en la barra lateral, y si Gemini la rechaza se muestra el error sin perder la conversación.
+- **Salida estructurada no válida**: si el modelo devuelve algo que no cumple el esquema, Pydantic lanza `ValidationError`, se muestra el error y se conserva la última versión válida del documento.
+- **Fallos del proveedor** (503 por saturación, 429 por límite): se muestra el error y se puede cambiar de modelo en la barra lateral y repetir.
