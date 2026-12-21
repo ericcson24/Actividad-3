@@ -3,6 +3,8 @@ import os
 from getpass import getpass
 
 
+from langchain_community.document_loaders import UnstructuredMarkdownLoader
+
 from config import CORPUS_PATH
 
 
@@ -21,7 +23,15 @@ def indexar() -> None:
     if not archivos:
         raise ValueError(f"No hay documentos Markdown en {CORPUS_PATH}")
 
-    # TODO LOADER
+    documentos = []
+    for archivo in archivos:
+        loader = UnstructuredMarkdownLoader(str(archivo), mode="single")
+        doc = loader.load()[0]
+        doc.metadata["source"] = archivo.relative_to(CORPUS_PATH).as_posix()
+        doc.metadata["title"] = archivo.stem
+        documentos.append(doc)
+    print("Documentos cargados:", len(documentos))
+    print("Ejemplo:", documentos[0].metadata, documentos[0].page_content[:200])
 
     # 3. Configuramos embeddings e indexamos en lotes.
     # TODO
