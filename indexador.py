@@ -11,10 +11,11 @@ from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from config import BATCH_SIZE, CHROMA_DB_PATH, COLLECTION_NAME, CORPUS_PATH, EMBEDDING_MODEL
 
 
-def indexar() -> None:
+def indexar(api_key=None):
     """Carga los Markdown, los indexa y muestra los registros almacenados."""
     # 1. Obtenemos la clave del proveedor.
-    api_key = os.environ.get("GOOGLE_API_KEY", "").strip()
+    if not api_key:
+        api_key = os.environ.get("GOOGLE_API_KEY", "").strip()
     if not api_key:
         api_key = getpass("Introduce tu API key de Google (entrada oculta): ").strip()
     if not api_key:
@@ -57,7 +58,11 @@ def indexar() -> None:
         print("Indexados", i + len(lote), "de", len(documentos))
 
     # 4. Comprobamos y mostramos lo guardado en ChromaDB.
-    # TODO
+    datos = base.get()
+    print("Documentos en la colección:", len(datos["ids"]))
+    for metadatos in datos["metadatas"]:
+        print(" -", metadatos["source"])
+    return len(datos["ids"])
 
 
 if __name__ == "__main__":
