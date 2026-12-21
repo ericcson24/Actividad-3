@@ -1,0 +1,19 @@
+Summary,Issue Type,Description,Labels
+HU-01. Reserva y pago de pista,Story,"Como jugador, quiero reservar una pista en franjas de 90 minutos y pagarla online, para asegurar mi partido sin gestionar efectivo.
+
+Caso de uso: CU-01
+
+Criterios de aceptación:
+- El sistema muestra las pistas disponibles en franjas exactas de 90 minutos.
+- Se aplica automaticamente el precio correspondiente si es hora punta.
+- El proceso se completa tras un pago online exitoso.
+",speclab
+"HU-02. Cancelacion, recordatorio y mantenimiento",Story,"Como administrador, quiero que los jugadores puedan cancelar hasta 24 horas antes, enviar recordatorios por email y bloquear pistas por mantenimiento, para optimizar la ocupacion y disponibilidad de las instalaciones.
+
+Caso de uso: CU-02
+
+Criterios de aceptación:
+- El sistema permite cancelar la reserva unicamente hasta 24 horas antes de la hora de inicio.
+- Se envia un email automatico de recordatorio al usuario antes de la reserva.
+- El administrador puede bloquear una pista específica por motivos de mantenimiento evitando nuevas reservas en esa franja.
+",speclab
