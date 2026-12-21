@@ -1,8 +1,10 @@
 import os
 
 import streamlit as st
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
+from cadenas import responder_conversacion
 from config import MODELOS, TEMPERATURE
 from rag import contar_documentos
 
@@ -32,6 +34,21 @@ def iniciar_estado() -> None:
         "mensaje_exito": None}
     for clave, valor in valores.items():
         st.session_state.setdefault(clave, valor)
+
+
+def obtener_historial():
+    historial = []
+    for m in st.session_state.mensajes:
+        if m["rol"] == "user":
+            historial.append(HumanMessage(content=m["contenido"]))
+        else:
+            historial.append(AIMessage(content=m["contenido"]))
+    return historial
+
+
+def mensaje_asistente(texto):
+    st.session_state.mensajes.append({"rol": "assistant", "contenido": texto,
+                                      "fase": st.session_state.fase})
 
 
 iniciar_estado()
@@ -97,3 +114,44 @@ if api_key.strip():
         google_api_key=api_key.strip(),
         temperature=float(temperatura),
         max_retries=2)
+
+# ---------------- AVISOS ----------------
+if st.session_state.error:
+    st.error(st.session_state.error)
+if st.session_state.mensaje_exito:
+    st.success(st.session_state.mensaje_exito)
+    st.session_state.mensaje_exito = None
+
+# ---------------- CONVERSACIÓN ----------------
+for m in st.session_state.mensajes:
+    with st.chat_message(m["rol"]):
+        st.markdown(m["contenido"])
+
+mensaje = st.chat_input("Escribe tu mensaje")
+if mensaje:
+    st.session_state.error = None
+    if llm is None:
+        st.session_state.error = "Introduce la API key de Google en la barra lateral"
+        st.rerun()
+
+    historial = obtener_historial()
+    st.session_state.mensajes.append({"rol": "user", "contenido": mensaje,
+                                      "fase": st.session_state.fase})
+    with st.chat_message("user"):
+        st.markdown(mensaje)
+
+    try:
+        with st.spinner("Pensando..."):
+            respuesta = responder_conversacion(mensaje, historial, st.session_state.fase, llm)
+        mensaje_asistente(respuesta)
+
+        if st.session_state.fase == "producto" and st.session_state.prd is not None:
+            st.session_state.prd_pendiente = True
+        if st.session_state.fase == "tecnica":
+            st.session_state.preferencias_tecnicas.append(mensaje)
+            if st.session_state.documento_tecnico is not None:
+                st.session_state.documento_tecnico_pendiente = True
+    except Exception as e:
+        st.session_state.mensajes.pop()
+        st.session_state.error = "Error al responder: " + str(e)
+    st.rerun()
