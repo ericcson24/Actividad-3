@@ -231,11 +231,44 @@ if st.session_state.mensaje_exito:
     st.success(st.session_state.mensaje_exito)
     st.session_state.mensaje_exito = None
 
-# ---------------- CONVERSACIÓN ----------------
-for m in st.session_state.mensajes:
-    with st.chat_message(m["rol"]):
-        st.markdown(m["contenido"])
+# ---------------- PESTAÑAS ----------------
+tab_chat, tab_prd, tab_tec, tab_fuentes = st.tabs(
+    ["Conversación", "PRD", "Documento técnico", "Fuentes RAG"])
 
+with tab_chat:
+    for m in st.session_state.mensajes:
+        with st.chat_message(m["rol"]):
+            st.markdown(m["contenido"])
+
+with tab_prd:
+    if st.session_state.prd_markdown is None:
+        st.info("Todavía no se ha generado el PRD.")
+    else:
+        st.download_button("Descargar PRD.md", st.session_state.prd_markdown,
+                           file_name="PRD.md", mime="text/markdown",
+                           icon=":material/download:")
+        st.download_button("Descargar historias para Jira (CSV)", st.session_state.historias_csv,
+                           file_name="historias_usuario.csv", mime="text/csv",
+                           icon=":material/download:")
+        st.markdown(st.session_state.prd_markdown)
+
+with tab_tec:
+    if st.session_state.documento_tecnico_markdown is None:
+        st.info("Todavía no se ha generado el documento técnico.")
+    else:
+        st.download_button("Descargar docu_tech.md", st.session_state.documento_tecnico_markdown,
+                           file_name="docu_tech.md", mime="text/markdown",
+                           icon=":material/download:")
+        st.markdown(st.session_state.documento_tecnico_markdown)
+
+with tab_fuentes:
+    if len(st.session_state.fuentes_recuperadas) == 0:
+        st.info("El corpus solo se consulta al generar el documento técnico.")
+    else:
+        st.write("Documentos recuperados del corpus:")
+        st.table(st.session_state.fuentes_recuperadas)
+
+# ---------------- CHAT ----------------
 mensaje = st.chat_input("Escribe tu mensaje")
 if mensaje:
     st.session_state.error = None
@@ -246,8 +279,9 @@ if mensaje:
     historial = obtener_historial()
     st.session_state.mensajes.append({"rol": "user", "contenido": mensaje,
                                       "fase": st.session_state.fase})
-    with st.chat_message("user"):
-        st.markdown(mensaje)
+    with tab_chat:
+        with st.chat_message("user"):
+            st.markdown(mensaje)
 
     try:
         with st.spinner("Pensando..."):
